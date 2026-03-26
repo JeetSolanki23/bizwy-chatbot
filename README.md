@@ -1,6 +1,6 @@
 # Bizwy Chatbot AI Server
 
-A production-grade AI chatbot server for B2B PIMS (Product Information Management System) and e-commerce platform. Built with Flask, OpenAI, and Clean Architecture principles.
+A production-grade AI chatbot server for B2B PIMS (Product Information Management System) and e-commerce platform. Built with FastAPI, OpenAI, and Clean Architecture principles.
 
 ## 🎯 Features
 
@@ -49,13 +49,13 @@ bizwy-chatbot/
 │   │       └── platform_client.py  # Platform API client
 │   ├── routes/
 │   │   ├── __init__.py
-│   │   └── chatbot_routes.py       # Flask API endpoints
+│   │   └── chatbot_routes.py       # FastAPI endpoints
 │   └── utils/
 │       ├── __init__.py
 │       ├── logger.py               # Logging configuration
 │       ├── exceptions.py           # Custom exceptions
 │       └── responses.py            # Response utilities
-├── app.py                          # Flask application factory
+├── app.py                          # FastAPI application factory
 ├── config.py                       # Configuration management
 ├── requirements.txt                # Python dependencies
 ├── .env.example                    # Environment variables template
@@ -68,7 +68,7 @@ bizwy-chatbot/
 ### Clean Architecture Layers
 
 1. **Presentation Layer** (`routes/`)
-   - Flask REST API endpoints
+  - FastAPI REST endpoints
    - Request validation
    - Response formatting
 
@@ -147,12 +147,17 @@ bizwy-chatbot/
 
 ### Running the Server
 
-#### Run Server
+#### Standard uvicorn startup (recommended)
 ```bash
-python app.py
+uvicorn app:app --host 0.0.0.0 --port 5000 --reload
 ```
 
-The server will start at `http://localhost:5000`
+#### Production-style startup (no reload)
+```bash
+uvicorn app:app --host 0.0.0.0 --port 5000
+```
+
+The server will start at `http://localhost:5000` (or the `APP_PORT` you choose).
 
 ## 📚 API Documentation
 
@@ -229,10 +234,17 @@ POST /chat
     "session_id": "550e8400-e29b-41d4-a716-446655440000",
     "message": "I found 15 laptops under ₹50,000. Here are some popular options:\n\n1. Dell Inspiron 15 - ₹45,999\n2. HP Pavilion 14 - ₹48,500\n3. Lenovo IdeaPad 3 - ₹42,999\n\nWould you like more details on any of these?",
     "timestamp": "2026-03-07T10:30:15Z",
+    "suggested_queries": [
+      "Show details for a specific product",
+      "Check stock for that product",
+      "Find similar products in this category",
+      "Create an order with selected products"
+    ],
     "metadata": {
       "message_count": 4,
       "user_id": "customer123",
-      "session_created": true
+      "session_created": true,
+      "company_id": 1
     }
   },
   "timestamp": "2026-03-07T10:30:15Z"
@@ -240,6 +252,7 @@ POST /chat
 ```
 
 `session_id` is optional on first message. If omitted, the server auto-creates it and returns it in the response.
+For report queries, frontend should send `metadata.company_id` so report APIs are scoped correctly.
 
 #### 4. Get Session Details
 ```http
@@ -305,7 +318,10 @@ DELETE /sessions/{session_id}
 | `PLATFORM_API_BASE_URL` | Your platform API URL | Required |
 | `PLATFORM_API_KEY` | Platform API authentication key | Required |
 | `SESSION_TTL` | Session timeout in seconds | `3600` |
-| `FLASK_PORT` | Server port | `5000` |
+| `APP_HOST` | Server host | `0.0.0.0` |
+| `APP_PORT` | Server port | `5000` |
+| `APP_ENV` | Runtime environment | `development` |
+| `APP_DEBUG` | Reload/debug mode | `true` |
 | `LOG_LEVEL` | Logging level | `INFO` |
 | `RATE_LIMIT_PER_MINUTE` | Max requests per minute | `20` |
 
@@ -322,10 +338,14 @@ The chatbot uses OpenAI's function calling to intelligently interact with your p
 5. **create_order** - Place a new order
 6. **get_order_status** - Track order status
 7. **cancel_order** - Cancel an order
-8. **get_sales_analytics** - Get sales reports
-9. **get_product_recommendations** - Smart product suggestions
-10. **get_inventory_analysis** - Inventory insights
-11. **get_customer_orders** - Customer order history
+8. **get_sales_report** - Tenant-scoped sales report
+9. **get_products_report** - Product report for owner insights
+10. **get_stock_report** - Stock and valuation report
+11. **get_top_proformas_report** - Top proformas view
+12. **get_recent_orders_report** - Recent orders report
+13. **get_customers_report** - Customer analytics report
+14. **get_company_health_report** - Company KPI summary
+15. **get_customer_orders** - Customer order history
 
 ### Example Conversations
 
@@ -347,13 +367,13 @@ Bot: "Great! Let me help you place the order..."
 **Owner Use Case:**
 ```
 Owner: "Show me sales for last month"
-Bot: [Calls get_sales_analytics] "Here's your sales performance for February..."
+Bot: [Calls get_sales_report] "Here's your sales performance for February..."
 
 Owner: "Which products are running low on stock?"
-Bot: [Calls get_low_stock_products] "You have 8 products with low inventory..."
+Bot: [Calls get_stock_report] "You have 8 products with low inventory..."
 
-Owner: "What should I stock for Diwali?"
-Bot: [Calls get_product_recommendations] "Based on seasonal trends, I recommend..."
+Owner: "How healthy is my company this month?"
+Bot: [Calls get_company_health_report] "Here are your key KPIs and trends..."
 ```
 
 ## 🔒 Security Features
@@ -374,6 +394,8 @@ Logs are stored in `logs/chatbot.log` with:
 - Different log levels per module
 
 ## 🧪 Testing
+
+For complete Postman setup and test scenarios, see `POSTMAN_TESTING_GUIDE.md`.
 
 ```bash
 # Run tests
@@ -400,7 +422,7 @@ COPY . .
 
 EXPOSE 5000
 
-CMD ["python", "app.py"]
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "5000"]
 ```
 
 Build and run:
@@ -411,7 +433,7 @@ docker run -p 5000:5000 --env-file .env bizwy-chatbot
 
 ### Production Checklist
 
-- [ ] Set `FLASK_ENV=production` and `FLASK_DEBUG=False`
+- [ ] Set `APP_ENV=production` and `APP_DEBUG=False`
 - [ ] Configure proper `SECRET_KEY`
 - [ ] Set up reverse proxy (Nginx)
 - [ ] Enable HTTPS
@@ -497,6 +519,6 @@ For issues and questions:
 
 ## 🎉 Acknowledgments
 
-- Built with Flask and OpenAI
+- Built with FastAPI and OpenAI
 - Follows Clean Architecture principles
 - Designed for production workloads

@@ -62,6 +62,9 @@ class ChatbotService:
             
             # Get AI response
             ai_response = await self.openai_service.chat(context, request.message)
+
+            # Generate follow-up suggestions for better UX.
+            suggested_queries = self._build_suggested_queries(request.message)
             
             # Save updated context
             await self.session_store.set(session_id, context)
@@ -70,10 +73,12 @@ class ChatbotService:
             response = ChatResponse(
                 session_id=session_id,
                 message=ai_response,
+                suggested_queries=suggested_queries,
                 metadata={
                     "message_count": len(context.messages),
                     "user_id": context.user_id,
-                    "session_created": session_created
+                    "session_created": session_created,
+                    "company_id": context.metadata.get("company_id")
                 }
             )
             
@@ -122,6 +127,57 @@ class ChatbotService:
         if not context:
             raise SessionNotFoundException(session_id)
         return context
+
+    def _build_suggested_queries(self, user_message: str) -> list[str]:
+        """
+        Build exactly 4 suggested follow-up queries based on user intent.
+
+        This is deterministic and fast, so it does not add model latency.
+        """
+        text = user_message.lower()
+
+        sales_keywords = ("sales", "report", "revenue", "profit", "analytics")
+        stock_keywords = ("stock", "inventory", "low stock", "out of stock")
+        order_keywords = ("order", "place order", "cancel", "status", "tracking")
+        product_keywords = ("product", "item", "catalog", "search", "details")
+
+        if any(k in text for k in sales_keywords):
+            suggestions = [
+                "Show product-wise sales report for this month",
+                "Compare this month sales with last month",
+                "Show top customers by purchase value",
+                "Show recent orders with completed status",
+            ]
+        elif any(k in text for k in stock_keywords):
+            suggestions = [
+                "Show low stock items with threshold 5",
+                "Show out of stock products only",
+                "Show stock valuation summary",
+                "Suggest what to restock first",
+            ]
+        elif any(k in text for k in order_keywords):
+            suggestions = [
+                "Show my recent orders",
+                "Check status of order ORD-001",
+                "Find products available for quick reorder",
+                "Show top proformas for this week",
+            ]
+        elif any(k in text for k in product_keywords):
+            suggestions = [
+                "Show details for a specific product",
+                "Check stock for that product",
+                "Find similar products in this category",
+                "Create an order with selected products",
+            ]
+        else:
+            suggestions = [
+                "Show my company sales report for this month",
+                "Show low stock products",
+                "Show recent orders",
+                "Show company health summary",
+            ]
+
+        return suggestions[:4]
     
     async def delete_session(self, session_id: str) -> bool:
         """

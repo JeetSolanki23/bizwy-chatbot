@@ -1,7 +1,7 @@
-# Flask and Web Framework
-Flask==3.0.0
-Flask-CORS==4.0.0
-Flask-Limiter==3.5.0
+# FastAPI and Web Framework
+fastapi==0.110.0
+uvicorn==0.28.0
+slowapi==0.1.9
 
 # OpenAI
 openai==1.12.0

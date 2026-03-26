@@ -10,7 +10,7 @@
                      │ HTTP/REST
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                   Flask API Server                           │
+│                  FastAPI Server                              │
 │  ┌───────────────────────────────────────────────────────┐  │
 │  │         Presentation Layer (routes/)                  │  │
 │  │  • REST Endpoints  • Request Validation               │  │
@@ -46,11 +46,11 @@
 
 ## Detailed Component Architecture
 
-### 1. Presentation Layer (Flask Routes)
+### 1. Presentation Layer (FastAPI Routes)
 ```
 app/routes/chatbot_routes.py
 │
-├─ POST   /api/v1/chatbot/sessions          → Create Session
+├─ POST   /api/v1/chatbot/sessions          → Create Session (optional)
 ├─ GET    /api/v1/chatbot/sessions/:id      → Get Session
 ├─ DELETE /api/v1/chatbot/sessions/:id      → Delete Session
 ├─ POST   /api/v1/chatbot/sessions/:id/clear → Clear History
@@ -149,10 +149,14 @@ PlatformAPIClient
 │  ├─ update_order()
 │  └─ cancel_order()
 │
-├─ Analytics APIs
-│  ├─ get_sales_analytics()
-│  ├─ get_product_recommendations()
-│  └─ get_inventory_analysis()
+├─ Report APIs
+│  ├─ get_sales_report()
+│  ├─ get_products_report()
+│  ├─ get_stock_report()
+│  ├─ get_top_proformas_report()
+│  ├─ get_recent_orders_report()
+│  ├─ get_customers_report()
+│  └─ get_company_health_report()
 │
 └─ Customer APIs
    ├─ get_customer_info()
@@ -167,7 +171,7 @@ PlatformAPIClient
 1. Client sends message
       │
       ▼
-2. Flask Route receives request
+2. FastAPI route receives request
       │
       ├─ Validate request (Pydantic)
       ├─ Check rate limit
@@ -176,8 +180,10 @@ PlatformAPIClient
       ▼
 3. ChatbotService.process_message()
       │
+      ├─ Auto-create session when session_id missing
       ├─ Get/Create session context
       ├─ Add user message to context
+      ├─ Generate 4 suggested follow-up queries
       └─ Call OpenAIService.chat()
       │
       ▼
@@ -203,7 +209,7 @@ PlatformAPIClient
 6. Save conversation context to session store
       │
       ▼
-7. Return response to client
+7. Return response to client (`message`, `session_id`, `suggested_queries`, metadata)
 ```
 
 ### Function Calling Flow
@@ -364,9 +370,9 @@ Session Lifecycle:
                 ┌──────────┼──────────┐
                 │          │          │
          ┌──────▼─────┐ ┌─▼──────────▼┐
-         │  Flask     │ │   Flask     │
+         │  FastAPI   │ │   FastAPI   │
          │  Instance  │ │   Instance  │
-         │  (Gunicorn)│ │  (Gunicorn) │
+         │  (Uvicorn) │ │  (Uvicorn)  │
          └──────┬─────┘ └─────┬───────┘
                 │              │
                 └──────┬───────┘
@@ -384,7 +390,7 @@ Session Lifecycle:
 ```
 ┌────────────────────────────────────────┐
 │         Application Layer              │
-│  • Flask 3.0 - Web framework           │
+│  • FastAPI 0.110 - Web framework       │
 │  • Pydantic 2.5 - Data validation      │
 │  • OpenAI 1.12 - AI integration        │
 └────────────────────────────────────────┘
@@ -396,8 +402,8 @@ Session Lifecycle:
 └────────────────────────────────────────┘
 ┌────────────────────────────────────────┐
 │        Cross-cutting Concerns          │
-│  • Flask-CORS - CORS handling          │
-│  • Flask-Limiter - Rate limiting       │
+│  • CORSMiddleware - CORS handling      │
+│  • SlowAPI - Rate limiting             │
 │  • Python-JSON-Logger - Logging        │
 └────────────────────────────────────────┘
 ```

@@ -7,7 +7,10 @@ curl -X POST http://localhost:5000/api/v1/chatbot/chat \
   -H "Content-Type: application/json" \
   -d '{
     "message": "Show me available laptops",
-    "user_id": "customer123"
+    "user_id": "customer123",
+    "metadata": {
+      "company_id": 1
+    }
   }'
 ```
 
@@ -119,7 +122,10 @@ curl -X POST http://localhost:5000/api/v1/chatbot/chat \
   -H "Content-Type: application/json" \
   -d '{
     "session_id": "550e8400-e29b-41d4-a716-446655440000",
-    "message": "Show me sales analytics for last month"
+    "message": "Show my company sales report for this month",
+    "metadata": {
+      "company_id": 1
+    }
   }'
 ```
 
@@ -158,9 +164,23 @@ curl -X POST http://localhost:5000/api/v1/chatbot/chat \
   -H "Content-Type: application/json" \
   -d '{
     "session_id": "550e8400-e29b-41d4-a716-446655440000",
-    "message": "Give me an inventory analysis report"
+    "message": "Show stock report with low stock threshold 5",
+    "metadata": {
+      "company_id": 1
+    }
   }'
 ```
+
+---
+
+## Chat Response Notes
+
+`POST /chat` returns:
+- `data.session_id`
+- `data.message`
+- `data.suggested_queries` (always 4 follow-up suggestions)
+- `data.metadata.session_created`
+- `data.metadata.company_id` (if provided)
 
 ---
 

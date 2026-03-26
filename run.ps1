@@ -30,7 +30,7 @@ if (-Not (Test-Path "logs")) {
 }
 
 # Run the server
-Write-Host "`nStarting Flask server..." -ForegroundColor Green
+Write-Host "`nStarting FastAPI server..." -ForegroundColor Green
 Write-Host "Server will be available at: http://localhost:5000" -ForegroundColor Cyan
 Write-Host "Press Ctrl+C to stop the server`n" -ForegroundColor Yellow
 

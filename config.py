@@ -29,12 +29,27 @@ class Settings(BaseSettings):
     # Session Configuration
     session_ttl: int = Field(default=3600, description="Session TTL in seconds")
     
-    # Flask Configuration
-    flask_env: str = Field(default="development", description="Flask environment")
-    flask_debug: bool = Field(default=True, description="Flask debug mode")
-    flask_host: str = Field(default="0.0.0.0", description="Flask host")
-    flask_port: int = Field(default=5000, description="Flask port")
-    secret_key: str = Field(..., description="Flask secret key")
+    # Application Runtime Configuration
+    app_env: str = Field(
+        default="development",
+        description="Application environment"
+    )
+    app_debug: bool = Field(
+        default=True,
+        description="Application debug mode"
+    )
+    app_host: str = Field(
+        default="0.0.0.0",
+        description="Application host"
+    )
+    app_port: int = Field(
+        default=5000,
+        description="Application port"
+    )
+    app_secret_key: str = Field(
+        ...,
+        description="Application secret key"
+    )
     
     # Logging
     log_level: str = Field(default="INFO", description="Logging level")
@@ -57,7 +72,7 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         """Check if running in production"""
-        return self.flask_env.lower() == "production"
+        return self.app_env.lower() == "production"
 
 
 # Global settings instance

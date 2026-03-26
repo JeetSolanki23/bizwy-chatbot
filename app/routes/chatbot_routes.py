@@ -1,22 +1,31 @@
 """
-Flask API Routes
+FastAPI Routes
 RESTful endpoints for chatbot interactions
 """
-from flask import Blueprint, request
-from pydantic import ValidationError
+from typing import Any, Dict, Optional
+
+from fastapi import APIRouter, Request
+from pydantic import BaseModel, ValidationError
+
 from app.models.chat import ChatRequest
 from app.services.chatbot_service import ChatbotService
 from app.utils.responses import success_response, error_response
 from app.utils.exceptions import ChatbotException, SessionNotFoundException
+from app.utils.rate_limit import limiter
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-# Create blueprint
-chatbot_bp = Blueprint('chatbot', __name__, url_prefix='/api/v1/chatbot')
+# Create router
+chatbot_router = APIRouter(prefix='/api/v1/chatbot', tags=['chatbot'])
 
 # Global service instance (initialized in app factory)
 chatbot_service: ChatbotService = None
+
+
+class CreateSessionRequest(BaseModel):
+    """Create session request body"""
+    user_id: Optional[str] = None
 
 
 def init_routes(service: ChatbotService):
@@ -25,7 +34,7 @@ def init_routes(service: ChatbotService):
     chatbot_service = service
 
 
-@chatbot_bp.route('/health', methods=['GET'])
+@chatbot_router.get('/health')
 async def health_check():
     """Health check endpoint"""
     return success_response(
@@ -34,8 +43,9 @@ async def health_check():
     )
 
 
-@chatbot_bp.route('/sessions', methods=['POST'])
-async def create_session():
+@chatbot_router.post('/sessions')
+@limiter.limit("10/minute")
+async def create_session(request: Request, payload: Optional[CreateSessionRequest] = None):
     """
     Create a new chat session
     
@@ -53,8 +63,7 @@ async def create_session():
         }
     """
     try:
-        data = request.get_json() or {}
-        user_id = data.get('user_id')
+        user_id = payload.user_id if payload else None
         
         session_id = await chatbot_service.create_session(user_id)
         
@@ -68,7 +77,7 @@ async def create_session():
         return error_response("Failed to create session", status_code=500)
 
 
-@chatbot_bp.route('/sessions/<session_id>', methods=['GET'])
+@chatbot_router.get('/sessions/{session_id}')
 async def get_session(session_id: str):
     """
     Get session details
@@ -104,7 +113,7 @@ async def get_session(session_id: str):
         return error_response("Failed to retrieve session", status_code=500)
 
 
-@chatbot_bp.route('/sessions/<session_id>', methods=['DELETE'])
+@chatbot_router.delete('/sessions/{session_id}')
 async def delete_session(session_id: str):
     """
     Delete a chat session
@@ -131,7 +140,7 @@ async def delete_session(session_id: str):
         return error_response("Failed to delete session", status_code=500)
 
 
-@chatbot_bp.route('/sessions/<session_id>/clear', methods=['POST'])
+@chatbot_router.post('/sessions/{session_id}/clear')
 async def clear_session_history(session_id: str):
     """
     Clear conversation history for a session
@@ -156,8 +165,9 @@ async def clear_session_history(session_id: str):
         return error_response("Failed to clear session history", status_code=500)
 
 
-@chatbot_bp.route('/chat', methods=['POST'])
-async def chat():
+@chatbot_router.post('/chat')
+@limiter.limit("20/minute")
+async def chat(request: Request):
     """
     Send a message and get AI response
     
@@ -183,7 +193,7 @@ async def chat():
         }
     """
     try:
-        data = request.get_json()
+        data = await request.json()
         
         if not data:
             return error_response("Request body is required", status_code=400)
@@ -215,14 +225,3 @@ async def chat():
         )
 
 
-@chatbot_bp.errorhandler(404)
-def not_found(error):
-    """Handle 404 errors"""
-    return error_response("Resource not found", status_code=404)
-
-
-@chatbot_bp.errorhandler(500)
-def internal_error(error):
-    """Handle 500 errors"""
-    logger.error(f"Internal server error: {error}", exc_info=True)
-    return error_response("Internal server error", status_code=500)

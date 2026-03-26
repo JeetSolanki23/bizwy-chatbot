@@ -1,51 +1,71 @@
 """
-Flask Application Factory
+FastAPI Application Factory
 Main application setup and initialization
 """
-from flask import Flask
-from flask_cors import CORS
-from flask_limiter import Limiter
-from flask_limiter.util import get_remote_address
+from contextlib import asynccontextmanager
+
+import uvicorn
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from config import settings
 from app.utils.logger import setup_logging, get_logger
 from app.infrastructure.session import create_session_store
 from app.infrastructure.api.platform_client import PlatformAPIClient
 from app.services.chatbot_service import ChatbotService
-from app.routes.chatbot_routes import chatbot_bp, init_routes
+from app.routes.chatbot_routes import chatbot_router, init_routes
+from app.utils.rate_limit import limiter
 
 logger = get_logger(__name__)
 
 
-def create_app() -> Flask:
+def create_app() -> FastAPI:
     """
-    Application factory for Flask app
+    Application factory for FastAPI app
     
     Returns:
-        Configured Flask application
+        Configured FastAPI application
     """
     # Setup logging first
     setup_logging()
     
-    # Create Flask app
-    app = Flask(__name__)
-    app.config['SECRET_KEY'] = settings.secret_key
+    # Initialize infrastructure first so lifecycle can close resources cleanly.
+    session_store = create_session_store()
+    platform_client = PlatformAPIClient()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        try:
+            yield
+        finally:
+            try:
+                await platform_client.close()
+            except Exception as e:
+                logger.error(f"Error during cleanup: {e}")
+
+    # Create FastAPI app
+    app = FastAPI(
+        title="Bizwy Chatbot AI Server",
+        version="1.0.0",
+        lifespan=lifespan
+    )
     
     # CORS configuration
-    CORS(app, origins=settings.cors_origins_list)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     
     # Rate limiting
     if settings.rate_limit_enabled:
-        limiter = Limiter(
-            app=app,
-            key_func=get_remote_address,
-            default_limits=[f"{settings.rate_limit_per_minute} per minute"],
-            storage_uri="memory://"
-        )
+        app.state.limiter = limiter
+        limiter.default_limits = [f"{settings.rate_limit_per_minute}/minute"]
+        app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
         logger.info(f"Rate limiting enabled: {settings.rate_limit_per_minute} req/min")
-    
-    # Initialize infrastructure
-    session_store = create_session_store()
-    platform_client = PlatformAPIClient()
     
     # Initialize service
     chatbot_service = ChatbotService(
@@ -56,12 +76,12 @@ def create_app() -> Flask:
     # Initialize routes with service
     init_routes(chatbot_service)
     
-    # Register blueprints
-    app.register_blueprint(chatbot_bp)
+    # Register routers
+    app.include_router(chatbot_router)
     
     # Root endpoint
-    @app.route('/')
-    def index():
+    @app.get('/')
+    async def index():
         return {
             "service": "Bizwy Chatbot AI Server",
             "version": "1.0.0",
@@ -73,25 +93,18 @@ def create_app() -> Flask:
             }
         }
     
-    # Cleanup on shutdown
-    @app.teardown_appcontext
-    async def cleanup(exception=None):
-        """Cleanup resources on shutdown"""
-        if exception:
-            logger.error(f"Application error: {exception}")
-        try:
-            await platform_client.close()
-        except Exception as e:
-            logger.error(f"Error during cleanup: {e}")
-    
     logger.info("Application initialized successfully")
     return app
 
 
+# Expose ASGI app for standard uvicorn startup: uvicorn app:app
+app = create_app()
+
+
 if __name__ == '__main__':
-    app = create_app()
-    app.run(
-        host=settings.flask_host,
-        port=settings.flask_port,
-        debug=settings.flask_debug
+    uvicorn.run(
+        app,
+        host=settings.app_host,
+        port=settings.app_port,
+        reload=False
     )

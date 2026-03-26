@@ -160,62 +160,267 @@ def get_function_definitions() -> List[Dict[str, Any]]:
             }
         },
         {
-            "name": "get_sales_analytics",
-            "description": "Get sales analytics data for business insights. Use when owner asks for sales reports, trends, or performance metrics.",
+            "name": "get_sales_report",
+            "description": "Get tenant-scoped sales report data for business insights.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "start_date": {
-                        "type": "string",
-                        "description": "Start date in ISO format (YYYY-MM-DD)"
+                    "company_id": {
+                        "type": "integer",
+                        "description": "Required tenant/company ID"
                     },
-                    "end_date": {
+                    "from_date": {
                         "type": "string",
-                        "description": "End date in ISO format (YYYY-MM-DD)"
+                        "description": "Start date in format YYYY-MM-DD"
                     },
-                    "group_by": {
+                    "to_date": {
                         "type": "string",
-                        "enum": ["day", "week", "month"],
-                        "description": "Grouping period for analytics"
+                        "description": "End date in format YYYY-MM-DD"
+                    },
+                    "customer_id": {
+                        "type": "integer",
+                        "description": "Optional customer filter"
+                    },
+                    "product_id": {
+                        "type": "integer",
+                        "description": "Optional product filter"
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Order status (CP, CN, PG, PD)"
+                    },
+                    "sort_by": {
+                        "type": "string",
+                        "enum": ["total_amount", "order_date", "order_time", "product_quantity"],
+                        "description": "Sort field"
+                    },
+                    "sort_dir": {
+                        "type": "string",
+                        "enum": ["asc", "desc"],
+                        "description": "Sort direction"
+                    },
+                    "per_page": {
+                        "type": "integer",
+                        "description": "Pagination page size (1-100)"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "description": "Page number"
                     }
                 },
-                "required": []
+                "required": ["company_id"]
             }
         },
         {
-            "name": "get_product_recommendations",
-            "description": "Get smart product recommendations based on context like season, festivals, events, or low stock items. Helps owners with strategic product suggestions.",
+            "name": "get_products_report",
+            "description": "Get product sales and stock report for a company.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "context": {
-                        "type": "string",
-                        "enum": ["low_stock", "trending", "seasonal", "festival"],
-                        "description": "Context for recommendations"
+                    "company_id": {
+                        "type": "integer",
+                        "description": "Required tenant/company ID"
                     },
-                    "season": {
+                    "category": {
                         "type": "string",
-                        "description": "Current season (e.g., 'summer', 'winter', 'monsoon')"
+                        "description": "Product category filter"
                     },
-                    "event": {
+                    "stock_status": {
                         "type": "string",
-                        "description": "Upcoming festival or event (e.g., 'Diwali', 'Christmas', 'New Year')"
+                        "enum": ["tracked", "not_tracked"],
+                        "description": "Stock tracking filter"
+                    },
+                    "from_date": {
+                        "type": "string",
+                        "description": "Start date in format YYYY-MM-DD"
+                    },
+                    "to_date": {
+                        "type": "string",
+                        "description": "End date in format YYYY-MM-DD"
+                    },
+                    "sort_by": {
+                        "type": "string",
+                        "enum": ["quantity_sold", "revenue", "product_name"],
+                        "description": "Sort field"
+                    },
+                    "sort_dir": {
+                        "type": "string",
+                        "enum": ["asc", "desc"],
+                        "description": "Sort direction"
+                    },
+                    "per_page": {
+                        "type": "integer",
+                        "description": "Pagination page size"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "description": "Page number"
+                    }
+                },
+                "required": ["company_id"]
+            }
+        },
+        {
+            "name": "get_stock_report",
+            "description": "Get stock valuation and low/out-of-stock report for a company.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "company_id": {
+                        "type": "integer",
+                        "description": "Required tenant/company ID"
+                    },
+                    "low_stock_threshold": {
+                        "type": "integer",
+                        "description": "Low stock threshold"
+                    },
+                    "low_stock_only": {
+                        "type": "boolean",
+                        "description": "Return only low stock products"
+                    },
+                    "out_of_stock_only": {
+                        "type": "boolean",
+                        "description": "Return only out of stock products"
+                    },
+                    "sort_by": {
+                        "type": "string",
+                        "enum": ["current_stock", "product_name", "purchase_value", "selling_value"],
+                        "description": "Sort field"
+                    },
+                    "sort_dir": {
+                        "type": "string",
+                        "enum": ["asc", "desc"],
+                        "description": "Sort direction"
+                    },
+                    "per_page": {
+                        "type": "integer",
+                        "description": "Pagination page size"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "description": "Page number"
+                    }
+                },
+                "required": ["company_id"]
+            }
+        },
+        {
+            "name": "get_top_proformas_report",
+            "description": "Get top proformas of the week for a company.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "company_id": {
+                        "type": "integer",
+                        "description": "Required tenant/company ID"
+                    },
+                    "week_start": {
+                        "type": "string",
+                        "description": "Week start date YYYY-MM-DD"
+                    },
+                    "week_end": {
+                        "type": "string",
+                        "description": "Week end date YYYY-MM-DD"
                     },
                     "limit": {
                         "type": "integer",
-                        "description": "Number of recommendations (default: 10)"
+                        "description": "Max records (1-50)"
+                    },
+                    "sort_by": {
+                        "type": "string",
+                        "enum": ["total_amount", "quantity"],
+                        "description": "Sort field"
                     }
                 },
-                "required": ["context"]
+                "required": ["company_id"]
             }
         },
         {
-            "name": "get_inventory_analysis",
-            "description": "Get comprehensive inventory analysis including stock levels, turnover rates, and alerts. Use for inventory management insights.",
+            "name": "get_recent_orders_report",
+            "description": "Get recent orders report for a company.",
             "parameters": {
                 "type": "object",
-                "properties": {},
-                "required": []
+                "properties": {
+                    "company_id": {
+                        "type": "integer",
+                        "description": "Required tenant/company ID"
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "description": "Max records (1-100)"
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Order status filter"
+                    },
+                    "from_date": {
+                        "type": "string",
+                        "description": "Start date YYYY-MM-DD"
+                    },
+                    "to_date": {
+                        "type": "string",
+                        "description": "End date YYYY-MM-DD"
+                    }
+                },
+                "required": ["company_id"]
+            }
+        },
+        {
+            "name": "get_customers_report",
+            "description": "Get customers report for a company.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "company_id": {
+                        "type": "integer",
+                        "description": "Required tenant/company ID"
+                    },
+                    "active_only": {
+                        "type": "boolean",
+                        "description": "Filter active customers only"
+                    },
+                    "total_purchase_min": {
+                        "type": "number",
+                        "description": "Minimum total purchase"
+                    },
+                    "total_purchase_max": {
+                        "type": "number",
+                        "description": "Maximum total purchase"
+                    },
+                    "sort_by": {
+                        "type": "string",
+                        "enum": ["total_purchase", "highest_purchase", "recent_activity"],
+                        "description": "Sort field"
+                    },
+                    "sort_dir": {
+                        "type": "string",
+                        "enum": ["asc", "desc"],
+                        "description": "Sort direction"
+                    },
+                    "per_page": {
+                        "type": "integer",
+                        "description": "Pagination page size"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "description": "Page number"
+                    }
+                },
+                "required": ["company_id"]
+            }
+        },
+        {
+            "name": "get_company_health_report",
+            "description": "Get high-level company health KPIs and summary report.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "company_id": {
+                        "type": "integer",
+                        "description": "Required tenant/company ID"
+                    }
+                },
+                "required": ["company_id"]
             }
         },
         {
@@ -271,6 +476,9 @@ Operational rules:
 Business analysis rules:
 - For owner queries, start with top insights first, then provide supporting details.
 - For low-stock and seasonal recommendations, connect suggestions to likely demand context (season/festival/event) when available.
+- Report APIs are tenant scoped: company_id is mandatory for all report requests.
+- The frontend provides company_id in message context metadata; always use it for report tool calls.
+- If company_id is missing for report/analytics requests, ask for it explicitly before calling tools.
 
 Language:
 - Default to English.

@@ -74,6 +74,7 @@ class ChatResponse(BaseModel):
     session_id: str
     message: str
     timestamp: datetime = Field(default_factory=datetime.utcnow)
+    suggested_queries: List[str] = Field(default_factory=list)
     metadata: Optional[Dict[str, Any]] = None
     
     class Config:

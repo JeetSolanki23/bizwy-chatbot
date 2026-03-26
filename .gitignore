@@ -2,6 +2,8 @@
 __pycache__/
 *.py[cod]
 *$py.class
+*.pyo
+*.pyd
 *.so
 .Python
 build/
@@ -24,7 +26,24 @@ wheels/
 venv/
 env/
 ENV/
-.venv
+.venv/
+
+# Type checkers and linters
+.mypy_cache/
+.ruff_cache/
+.pyre/
+
+# Test and coverage
+.coverage
+.coverage.*
+.pytest_cache/
+htmlcov/
+.hypothesis/
+.tox/
+.nox/
+
+# Jupyter
+.ipynb_checkpoints/
 
 # Environment Variables
 .env
@@ -42,11 +61,9 @@ ENV/
 logs/
 *.log
 
-# Testing
-.coverage
-.pytest_cache/
-htmlcov/
-
 # OS
 .DS_Store
 Thumbs.db
+
+# Misc
+.cache/

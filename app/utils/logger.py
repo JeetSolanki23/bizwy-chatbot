@@ -25,7 +25,7 @@ def setup_logging():
     
     # Console handler with colored output
     console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setLevel(logging.DEBUG if settings.flask_debug else logging.INFO)
+    console_handler.setLevel(logging.DEBUG if settings.app_debug else logging.INFO)
     console_formatter = logging.Formatter(
         '%(asctime)s | %(name)s | %(levelname)s | %(message)s',
         datefmt='%Y-%m-%d %H:%M:%S'
@@ -58,7 +58,7 @@ def setup_logging():
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("httpcore").setLevel(logging.WARNING)
     logging.getLogger("openai").setLevel(logging.INFO)
-    logging.getLogger("werkzeug").setLevel(logging.WARNING)
+    logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
     
     root_logger.info(f"Logging initialized - Level: {settings.log_level}, File: {log_file}")
 

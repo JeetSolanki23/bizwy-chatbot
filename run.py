@@ -2,7 +2,7 @@
 Quick start script to run the chatbot server
 """
 import sys
-import os
+import subprocess
 from pathlib import Path
 
 # Add project root to path
@@ -17,30 +17,32 @@ if not env_file.exists():
     print("   cp .env.example .env")
     sys.exit(1)
 
-# Import and run app
+# Import settings and run uvicorn
 try:
-    from app import create_app
     from config import settings
-    
-    print("🚀 Starting Bizwy Chatbot AI Server...")
-    print(f"📍 Server: http://{settings.flask_host}:{settings.flask_port}")
-    print(f"🔧 Environment: {settings.flask_env}")
-    print("💾 Session Store: in-memory")
-    print(f"🤖 AI Model: {settings.openai_model}")
+
+    print("Starting Bizwy Chatbot AI Server...")
+    print(f"Server: http://{settings.app_host}:{settings.app_port}")
+    print(f"Environment: {settings.app_env}")
+    print("Session Store: in-memory")
+    print(f"AI Model: {settings.openai_model}")
     print("-" * 60)
-    
-    app = create_app()
-    app.run(
-        host=settings.flask_host,
-        port=settings.flask_port,
-        debug=settings.flask_debug
-    )
-    
+
+    cmd = [
+        sys.executable,
+        "app.py",
+    ]
+
+    subprocess.run(cmd, check=True)
+
 except ImportError as e:
     print(f"❌ Import Error: {e}")
     print("📦 Please install dependencies:")
     print("   pip install -r requirements.txt")
     sys.exit(1)
+except subprocess.CalledProcessError as e:
+    print(f"❌ Server exited with code: {e.returncode}")
+    sys.exit(e.returncode)
 except Exception as e:
     print(f"❌ Error: {e}")
     sys.exit(1)

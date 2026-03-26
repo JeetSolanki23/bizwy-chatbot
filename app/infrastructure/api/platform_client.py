@@ -2,7 +2,7 @@
 Platform API Client
 Handles all communication with the PIMS/Ecommerce platform APIs
 """
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Union
 import httpx
 from config import settings
 from app.utils.logger import get_logger
@@ -219,9 +219,212 @@ class PlatformAPIClient:
         return await self._request("POST", f"/orders/{order_id}/cancel", json=data)
     
     # ============== Analytics APIs ==============
+
+    async def get_sales_report(
+        self,
+        company_id: int,
+        from_date: Optional[str] = None,
+        to_date: Optional[str] = None,
+        customer_id: Optional[int] = None,
+        product_id: Optional[int] = None,
+        status: Optional[Union[str, List[str]]] = None,
+        sort_by: Optional[str] = None,
+        sort_dir: Optional[str] = None,
+        per_page: Optional[int] = None,
+        page: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Get sales report from /reports/sales"""
+        allowed_sort_fields = {"total_amount", "order_date", "order_time", "product_quantity"}
+        sort_aliases = {
+            "date": "order_date",
+            "time": "order_time",
+            "amount": "total_amount",
+            "quantity": "product_quantity",
+        }
+
+        params: Dict[str, Any] = {"company_id": company_id}
+        if from_date:
+            params["from_date"] = from_date
+        if to_date:
+            params["to_date"] = to_date
+        if customer_id is not None:
+            params["customer_id"] = customer_id
+        if product_id is not None:
+            params["product_id"] = product_id
+        if status:
+            params["status"] = ",".join(status) if isinstance(status, list) else status
+        if sort_by:
+            normalized_sort_by = sort_aliases.get(sort_by.strip().lower(), sort_by.strip().lower())
+            if normalized_sort_by in allowed_sort_fields:
+                params["sort_by"] = normalized_sort_by
+            else:
+                logger.warning(
+                    "Ignoring unsupported sales report sort_by=%s. Allowed values: %s",
+                    sort_by,
+                    sorted(allowed_sort_fields),
+                )
+        if sort_dir:
+            normalized_sort_dir = sort_dir.strip().lower()
+            if normalized_sort_dir in {"asc", "desc"}:
+                params["sort_dir"] = normalized_sort_dir
+            else:
+                logger.warning("Ignoring unsupported sales report sort_dir=%s", sort_dir)
+        if per_page is not None:
+            params["per_page"] = per_page
+        if page is not None:
+            params["page"] = page
+
+        logger.info(f"Fetching sales report for company_id={company_id}")
+        return await self._request("GET", "/reports/sales", params=params)
+
+    async def get_products_report(
+        self,
+        company_id: int,
+        category: Optional[str] = None,
+        stock_status: Optional[str] = None,
+        from_date: Optional[str] = None,
+        to_date: Optional[str] = None,
+        sort_by: Optional[str] = None,
+        sort_dir: Optional[str] = None,
+        per_page: Optional[int] = None,
+        page: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Get product report from /reports/products"""
+        params: Dict[str, Any] = {"company_id": company_id}
+        if category:
+            params["category"] = category
+        if stock_status:
+            params["stock_status"] = stock_status
+        if from_date:
+            params["from_date"] = from_date
+        if to_date:
+            params["to_date"] = to_date
+        if sort_by:
+            params["sort_by"] = sort_by
+        if sort_dir:
+            params["sort_dir"] = sort_dir
+        if per_page is not None:
+            params["per_page"] = per_page
+        if page is not None:
+            params["page"] = page
+
+        logger.info(f"Fetching products report for company_id={company_id}")
+        return await self._request("GET", "/reports/products", params=params)
+
+    async def get_stock_report(
+        self,
+        company_id: int,
+        low_stock_threshold: Optional[int] = None,
+        low_stock_only: Optional[bool] = None,
+        out_of_stock_only: Optional[bool] = None,
+        sort_by: Optional[str] = None,
+        sort_dir: Optional[str] = None,
+        per_page: Optional[int] = None,
+        page: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Get stock report from /reports/stock"""
+        params: Dict[str, Any] = {"company_id": company_id}
+        if low_stock_threshold is not None:
+            params["low_stock_threshold"] = low_stock_threshold
+        if low_stock_only is not None:
+            params["low_stock_only"] = int(low_stock_only)
+        if out_of_stock_only is not None:
+            params["out_of_stock_only"] = int(out_of_stock_only)
+        if sort_by:
+            params["sort_by"] = sort_by
+        if sort_dir:
+            params["sort_dir"] = sort_dir
+        if per_page is not None:
+            params["per_page"] = per_page
+        if page is not None:
+            params["page"] = page
+
+        logger.info(f"Fetching stock report for company_id={company_id}")
+        return await self._request("GET", "/reports/stock", params=params)
+
+    async def get_top_proformas_report(
+        self,
+        company_id: int,
+        week_start: Optional[str] = None,
+        week_end: Optional[str] = None,
+        limit: Optional[int] = None,
+        sort_by: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Get top proformas report from /reports/top-proformas"""
+        params: Dict[str, Any] = {"company_id": company_id}
+        if week_start:
+            params["week_start"] = week_start
+        if week_end:
+            params["week_end"] = week_end
+        if limit is not None:
+            params["limit"] = limit
+        if sort_by:
+            params["sort_by"] = sort_by
+
+        logger.info(f"Fetching top proformas report for company_id={company_id}")
+        return await self._request("GET", "/reports/top-proformas", params=params)
+
+    async def get_recent_orders_report(
+        self,
+        company_id: int,
+        limit: Optional[int] = None,
+        status: Optional[str] = None,
+        from_date: Optional[str] = None,
+        to_date: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Get recent orders report from /reports/recent-orders"""
+        params: Dict[str, Any] = {"company_id": company_id}
+        if limit is not None:
+            params["limit"] = limit
+        if status:
+            params["status"] = status
+        if from_date:
+            params["from_date"] = from_date
+        if to_date:
+            params["to_date"] = to_date
+
+        logger.info(f"Fetching recent orders report for company_id={company_id}")
+        return await self._request("GET", "/reports/recent-orders", params=params)
+
+    async def get_customers_report(
+        self,
+        company_id: int,
+        active_only: Optional[bool] = None,
+        total_purchase_min: Optional[float] = None,
+        total_purchase_max: Optional[float] = None,
+        sort_by: Optional[str] = None,
+        sort_dir: Optional[str] = None,
+        per_page: Optional[int] = None,
+        page: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Get customers report from /reports/customers"""
+        params: Dict[str, Any] = {"company_id": company_id}
+        if active_only is not None:
+            params["active_only"] = int(active_only)
+        if total_purchase_min is not None:
+            params["total_purchase_min"] = total_purchase_min
+        if total_purchase_max is not None:
+            params["total_purchase_max"] = total_purchase_max
+        if sort_by:
+            params["sort_by"] = sort_by
+        if sort_dir:
+            params["sort_dir"] = sort_dir
+        if per_page is not None:
+            params["per_page"] = per_page
+        if page is not None:
+            params["page"] = page
+
+        logger.info(f"Fetching customers report for company_id={company_id}")
+        return await self._request("GET", "/reports/customers", params=params)
+
+    async def get_company_health_report(self, company_id: int) -> Dict[str, Any]:
+        """Get company health report from /reports/company-health"""
+        logger.info(f"Fetching company health report for company_id={company_id}")
+        return await self._request("GET", "/reports/company-health", params={"company_id": company_id})
     
     async def get_sales_analytics(
         self,
+        company_id: int,
         start_date: Optional[str] = None,
         end_date: Optional[str] = None,
         group_by: str = "day"
@@ -237,14 +440,12 @@ class PlatformAPIClient:
         Returns:
             Sales analytics data
         """
-        params = {"group_by": group_by}
-        if start_date:
-            params["start_date"] = start_date
-        if end_date:
-            params["end_date"] = end_date
-        
-        logger.info(f"Fetching sales analytics: {params}")
-        return await self._request("GET", "/analytics/sales", params=params)
+        # Backward-compatible wrapper to report API contract.
+        return await self.get_sales_report(
+            company_id=company_id,
+            from_date=start_date,
+            to_date=end_date,
+        )
     
     async def get_product_recommendations(
         self,
@@ -284,8 +485,11 @@ class PlatformAPIClient:
         Returns:
             Inventory analysis data
         """
-        logger.info("Fetching inventory analysis")
-        return await self._request("GET", "/analytics/inventory")
+        logger.info("Inventory analysis endpoint requires company_id via report APIs")
+        return {
+            "success": False,
+            "message": "company_id is required. Use get_stock_report or get_company_health_report."
+        }
     
     # ============== Customer APIs ==============
     

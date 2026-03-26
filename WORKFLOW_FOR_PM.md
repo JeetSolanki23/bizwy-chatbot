@@ -9,7 +9,7 @@ The chatbot supports two audiences:
 - Business owners/admin users: sales analysis, inventory insights, low-stock and seasonal suggestions
 
 ## 3. Current Architecture Snapshot
-- Backend: Flask API server
+- Backend: FastAPI server
 - AI Engine: OpenAI Chat Completions with function calling
 - Session Storage: In-memory (short-lived, non-persistent)
 - Platform Integration: External BISWY APIs (products/orders/analytics/customers)
@@ -45,6 +45,7 @@ flowchart TD
 - BISWY system prompt
 - conversation history
 - available function definitions
+- runtime tenant context via metadata (for report calls)
 6. If model decides function is needed, it triggers tool call.
 7. Server executes mapped BISWY API call (product/order/analytics/customer).
 8. Function result is passed back to model.
@@ -53,6 +54,7 @@ flowchart TD
 11. Response returns to client with:
 - `session_id`
 - `message`
+- `suggested_queries` (4 follow-up prompts)
 - metadata (including `session_created` true/false)
 
 ## 6. API Endpoints Used by Frontend
@@ -70,6 +72,11 @@ flowchart TD
 - Session does not survive server restart.
 - Platform/frontend should persist returned `session_id` on client side for continuity.
 
+## 7.1 Tenant Context Rule (Reports)
+- All report APIs are tenant-scoped and require `company_id`.
+- Frontend should send `metadata.company_id` in chat requests.
+- Backend injects this context for report tool execution.
+
 ## 8. AI Behavior Rules (Business-Friendly Summary)
 - Bot identity: "Bizwy Bot"
 - Tone: professional, calm, friendly
@@ -86,9 +93,13 @@ flowchart TD
 - Create order
 - Get order status
 - Cancel order
-- Sales analytics
-- Seasonal/event recommendations
-- Inventory analysis
+- Sales report
+- Products report
+- Stock report
+- Top proformas report
+- Recent orders report
+- Customers report
+- Company health report
 - Customer order history
 
 ## 10. PM Dependencies Checklist
